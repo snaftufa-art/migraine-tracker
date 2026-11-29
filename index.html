@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>migräne.log</title>
+  <meta name="theme-color" content="#140f1f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="migräne.log">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1><span class="heart">♥</span> migräne<span class="dim">.log</span><span class="cursor">_</span></h1>
+    <button id="dimToggle" class="icon-btn" title="Gedimmter Modus" aria-label="Gedimmter Modus">☾</button>
+  </header>
+
+  <main>
+    <!-- HEUTE -->
+    <section id="view-today" class="view active">
+      <p class="today-date" id="todayDate"></p>
+      <div class="quick">
+        <button class="big pink" id="btnAddAttack">＋ Migräne</button>
+        <button class="big purple" id="btnAddDose">＋ Medikament</button>
+      </div>
+      <h2>&gt; letzte 14 tage</h2>
+      <div id="recentList" class="entries"></div>
+    </section>
+
+    <!-- KALENDER -->
+    <section id="view-calendar" class="view">
+      <div class="month-nav">
+        <button class="icon-btn" id="prevMonth" aria-label="Vorheriger Monat">‹</button>
+        <h2 id="monthTitle"></h2>
+        <button class="icon-btn" id="nextMonth" aria-label="Nächster Monat">›</button>
+      </div>
+      <div class="stats" id="monthStats"></div>
+      <div class="cal-head"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="legend">
+        <span><i class="sw sw-1"></i>leicht</span>
+        <span><i class="sw sw-2"></i>mittel</span>
+        <span><i class="sw sw-3"></i>stark</span>
+        <span>💊 Medikament</span>
+      </div>
+      <div id="dayDetail"></div>
+    </section>
+
+    <!-- MEDIKAMENTE -->
+    <section id="view-meds" class="view">
+      <h2>&gt; meine medikamente</h2>
+      <p class="hint">Deine üblichen Medikamente – damit das Eintragen schnell geht.</p>
+      <div id="medList" class="entries"></div>
+      <button class="big purple" id="btnAddMed">＋ Medikament anlegen</button>
+    </section>
+
+    <!-- EINSTELLUNGEN -->
+    <section id="view-settings" class="view">
+      <h2>&gt; export</h2>
+      <p class="hint">Für Ärztin/Arzt: alle Einträge als Tabelle (CSV, öffnet in Excel/LibreOffice).</p>
+      <button class="btn" id="btnExportCsv">CSV exportieren</button>
+
+      <h2>&gt; backup</h2>
+      <p class="hint">Komplette Sicherung als Datei – und wiederherstellen.</p>
+      <div class="row">
+        <button class="btn" id="btnBackup">Backup speichern</button>
+        <label class="btn">Backup laden<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+      </div>
+
+      <h2>&gt; sync</h2>
+      <p class="hint">Nextcloud-Sync kommt in der nächsten Version. Bis dahin bleiben die Daten nur auf diesem Gerät.</p>
+
+      <h2>&gt; info</h2>
+      <p class="hint">Alle Daten werden nur lokal in diesem Browser gespeichert – nichts geht an einen Server.
+        Tipp: App zum Home-Bildschirm hinzufügen, damit der Browser die Daten nicht aufräumt.</p>
+      <p class="hint" id="storageInfo"></p>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button data-view="today" class="active"><span>♥</span>Heute</button>
+    <button data-view="calendar"><span>▦</span>Kalender</button>
+    <button data-view="meds"><span>💊</span>Medis</button>
+    <button data-view="settings"><span>⚙</span>Mehr</button>
+  </nav>
+
+  <!-- Dialog: Migräne -->
+  <dialog id="attackDialog">
+    <form method="dialog" id="attackForm">
+      <h3 id="attackTitle">Migräne eintragen</h3>
+      <label>Datum <input type="date" name="date" required></label>
+      <div class="row">
+        <label>Beginn <input type="time" name="start"></label>
+        <label>Ende <input type="time" name="end"></label>
+      </div>
+      <label>Stärke: <b id="intensityOut">5</b>/10
+        <input type="range" name="intensity" min="1" max="10" value="5">
+      </label>
+      <label>Notizen <textarea name="notes" rows="3" placeholder="z.B. Aura, Übelkeit, Auslöser …"></textarea></label>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger" id="attackDelete">Löschen</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Abbrechen</button>
+        <button type="submit" class="btn pink">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Einnahme -->
+  <dialog id="doseDialog">
+    <form method="dialog" id="doseForm">
+      <h3 id="doseTitle">Medikament eintragen</h3>
+      <div class="row">
+        <label>Datum <input type="date" name="date" required></label>
+        <label>Uhrzeit <input type="time" name="time"></label>
+      </div>
+      <label>Medikament
+        <select name="medId" required></select>
+      </label>
+      <div class="row">
+        <label>Menge <input type="number" name="amount" step="any" min="0" inputmode="decimal"></label>
+        <label>Einheit <input type="text" name="unit" list="unitList" placeholder="mg"></label>
+      </div>
+      <fieldset class="helped">
+        <legend>Hat es geholfen?</legend>
+        <label><input type="radio" name="helped" value="" checked> –</label>
+        <label><input type="radio" name="helped" value="ja"> ja</label>
+        <label><input type="radio" name="helped" value="etwas"> etwas</label>
+        <label><input type="radio" name="helped" value="nein"> nein</label>
+      </fieldset>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger" id="doseDelete">Löschen</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Abbrechen</button>
+        <button type="submit" class="btn purple">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Medikament anlegen -->
+  <dialog id="medDialog">
+    <form method="dialog" id="medForm">
+      <h3 id="medTitle">Medikament anlegen</h3>
+      <label>Name <input type="text" name="name" required placeholder="z.B. Ibuprofen"></label>
+      <div class="row">
+        <label>Übliche Menge <input type="number" name="amount" step="any" min="0" inputmode="decimal" placeholder="400"></label>
+        <label>Einheit <input type="text" name="unit" list="unitList" placeholder="mg"></label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger" id="medDelete">Löschen</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Abbrechen</button>
+        <button type="submit" class="btn purple">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <datalist id="unitList">
+    <option value="mg"><option value="Tablette(n)"><option value="Tropfen"><option value="ml"><option value="Sprühstoß">
+  </datalist>
+
+  <div id="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
